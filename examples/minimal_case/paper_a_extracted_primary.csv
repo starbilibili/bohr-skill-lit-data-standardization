@@ -1,0 +1,7 @@
+# source_document_id=DOC_A; unit=mg/L, rate=min^-1
+row_id,table_id,row_index,sample_id,material,metric,reading,unit,measurement_date,stage,duplicate_of
+A1,T_MAIN_A,1,CAT-01,TiO2-rGO,removal,94.2 ± 1.8,%,2025-11-10,Stage I-III,
+A2,T_MAIN_A,2,CAT-01,Na,concentration,NA,mg/L,2025-11-10,Stage I-III,
+A3,T_MAIN_A,3,CAT-01,Na,concentration,ND (<0.05),mg/L,2025-11-10,Stage I-III,
+A4,T_MAIN_A,4,CAT-01,Na,concentration,"1,250.0",mg/L,2025-11-10,Stage I-III,
+A5,T_A2,1,CAT-01,rGO/TiO2,removal,0.942 ± 0.018,fraction,2025-11-10,Stage I-III,A1

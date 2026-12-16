@@ -1,0 +1,12 @@
+[
+  {
+    "source_document_id": "DOC_A",
+    "sample_id": "CAT-01",
+    "row_id": "S1",
+    "table_id": "T_SUP",
+    "catalyst_loading": "0.5 g/L",
+    "pH": "7.0",
+    "temperature": "25 degC",
+    "species": "E. coli"
+  }
+]

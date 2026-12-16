@@ -1,0 +1,137 @@
+{
+  "case_id": "synthetic-cleaning",
+  "output_contract": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "case_id": {
+        "$ref": "#/$defs/id"
+      },
+      "status": {
+        "enum": [
+          "partial",
+          "complete"
+        ]
+      },
+      "summary": {
+        "type": "string",
+        "minLength": null
+      },
+      "standardized_records": {
+        "type": "array",
+        "items": {
+          "$ref": "#/$defs/row"
+        }
+      },
+      "row_change_log": {
+        "type": "array"
+      },
+      "human_review_queue": {
+        "type": "array"
+      },
+      "sources": {
+        "type": "array"
+      },
+      "uncertainty": {
+        "type": "array"
+      },
+      "change_records": {
+        "$ref": "#/properties/row_change_log"
+      },
+      "conservation_summary": {
+        "type": "object"
+      },
+      "review_note": {
+        "type": "string",
+        "nullable": true
+      }
+    },
+    "required": [
+      "case_id",
+      "status",
+      "summary",
+      "standardized_records",
+      "row_change_log",
+      "human_review_queue",
+      "sources",
+      "uncertainty",
+      "change_records"
+    ],
+    "$defs": {
+      "id": {
+        "type": "string",
+        "minLength": 1
+      },
+      "row": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "row_id": {
+            "$ref": "#/properties/case_id"
+          },
+          "standardized_value": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "fields": {
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "type": "object",
+            "properties": {
+              "material": {
+                "oneOf": [
+                  {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "metric": {
+                "type": "string",
+                "minLength": 1
+              },
+              "species": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [],
+            "additionalProperties": false
+          },
+          "value_status": {
+            "type": "string",
+            "minLength": 1
+          },
+          "provenance_links": {
+            "type": "array"
+          },
+          "raw_value": {},
+          "raw_unit": {},
+          "target_unit": {},
+          "disposition": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "row_id",
+          "fields",
+          "standardized_value"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "additionalProperties": false,
+    "result_json": "result.json",
+    "text_spec": "每行须附原坐标"
+  }
+}

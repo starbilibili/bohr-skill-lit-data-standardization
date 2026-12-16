@@ -1,0 +1,8 @@
+{
+  "_example_notice": "ILLUSTRATIVE_SYNTHETIC_EXAMPLE_ONLY",
+  "case_id": "synthetic-cleaning",
+  "standardized_records": [
+    {"row_id":"B1","raw_unit":"h^-1","standardized_value":"0.04","target_unit":"min^-1"},
+    {"row_id":"B4","standardized_value":null,"value_status":"unknown_unit"}
+  ]
+}

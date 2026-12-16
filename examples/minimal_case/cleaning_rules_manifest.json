@@ -1,0 +1,19 @@
+{
+  "number_locale_policy": {
+    "DOC_A": "US_dot_decimal",
+    "DOC_B": "US_dot_decimal",
+    "DOC_C": "EU_comma_decimal"
+  },
+  "target_units": {
+    "removal": "%",
+    "rate": "min^-1",
+    "concentration": "g/L"
+  },
+  "fraction_scale": "fraction_to_percent",
+  "join_keys": [
+    "source_document_id",
+    "sample_id"
+  ],
+  "conflict_threshold": "0.15",
+  "duplicate_tolerance": "0.0001"
+}

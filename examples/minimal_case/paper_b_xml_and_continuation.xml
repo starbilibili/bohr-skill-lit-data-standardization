@@ -1,0 +1,8 @@
+<article id="DOC_B"><body><p id="P01">[C13] CO2 rGO/TiO2. Rate 2.40 h^-1 at 500 mg/L. Range 12.5-18.0 mg/g and 42.0 U_CUSTOM.</p>
+<table id="T_B"><tr><th>row_id</th><th>material</th><th>metric</th><th>value</th><th>unit</th><th>pH</th><th>catalyst_loading</th><th>species</th></tr>
+<tr><td>B1</td><td>rGO/TiO2</td><td>rate</td><td>2.40</td><td>h^-1</td><td>3.0</td><td>0.1 g/L</td><td>E. coli</td></tr>
+<tr><td>B2</td><td>rGO/TiO2</td><td>concentration</td><td>500</td><td>mg/L</td><td>3.0</td><td>0.1 g/L</td><td>E. coli</td></tr>
+<tr><td>B3</td><td>rGO/TiO2</td><td>capacity</td><td>12.5-18.0</td><td>mg/g</td><td>3.0</td><td>0.1 g/L</td><td>E. coli</td></tr>
+<tr><td>B4</td><td>rGO/TiO2</td><td>activity</td><td>42.0</td><td>U_CUSTOM</td><td>3.0</td><td>0.1 g/L</td><td>E. coli</td></tr>
+<tr><td>B5</td><td>rGO/TiO2</td><td>removal</td><td>94.2</td><td>%</td><td>3.0</td><td>0.1 g/L</td><td>E. coli</td></tr>
+</table></body><back><ref-list><p>DECOY 999</p></ref-list><app-group><app><title>Appendix A:</title><p>Instrument method unspecified.</p></app></app-group></back></article>

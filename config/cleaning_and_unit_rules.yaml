@@ -1,0 +1,705 @@
+{
+  "rule_registry": [
+    {
+      "rule_id": "RULE-F01",
+      "priority": 1,
+      "applies_when": "声明映射",
+      "failure_modes": "缺列、重名或键不唯一",
+      "conflict_resolution": "保留原始单元格，冲突转人工，禁止默认覆盖"
+    },
+    {
+      "rule_id": "RULE-F02",
+      "priority": 2,
+      "applies_when": "规范列",
+      "failure_modes": "缺列、重名或键不唯一",
+      "conflict_resolution": "保留原始单元格，冲突转人工，禁止默认覆盖"
+    },
+    {
+      "rule_id": "RULE-F03",
+      "priority": 3,
+      "applies_when": "同义列",
+      "failure_modes": "缺列、重名或键不唯一",
+      "conflict_resolution": "保留原始单元格，冲突转人工，禁止默认覆盖"
+    },
+    {
+      "rule_id": "RULE-F04",
+      "priority": 4,
+      "applies_when": "单位后缀",
+      "failure_modes": "缺列、重名或键不唯一",
+      "conflict_resolution": "保留原始单元格，冲突转人工，禁止默认覆盖"
+    },
+    {
+      "rule_id": "RULE-F05",
+      "priority": 5,
+      "applies_when": "副表左连接",
+      "failure_modes": "缺列、重名或键不唯一",
+      "conflict_resolution": "保留原始单元格，冲突转人工，禁止默认覆盖"
+    },
+    {
+      "rule_id": "RULE-F06",
+      "priority": 6,
+      "applies_when": "同列续表",
+      "failure_modes": "缺列、重名或键不唯一",
+      "conflict_resolution": "保留原始单元格，冲突转人工，禁止默认覆盖"
+    },
+    {
+      "rule_id": "RULE-F07",
+      "priority": 7,
+      "applies_when": "未知字段",
+      "failure_modes": "缺列、重名或键不唯一",
+      "conflict_resolution": "保留原始单元格，冲突转人工，禁止默认覆盖"
+    },
+    {
+      "rule_id": "RULE-F08",
+      "priority": 8,
+      "applies_when": "外键冲突",
+      "failure_modes": "缺列、重名或键不唯一",
+      "conflict_resolution": "保留原始单元格，冲突转人工，禁止默认覆盖"
+    },
+    {
+      "rule_id": "RULE-F09",
+      "priority": 9,
+      "applies_when": "行坐标",
+      "failure_modes": "缺列、重名或键不唯一",
+      "conflict_resolution": "保留原始单元格，冲突转人工，禁止默认覆盖"
+    },
+    {
+      "rule_id": "RULE-F10",
+      "priority": 10,
+      "applies_when": "字段碰撞",
+      "failure_modes": "缺列、重名或键不唯一",
+      "conflict_resolution": "保留原始单元格，冲突转人工，禁止默认覆盖"
+    },
+    {
+      "rule_id": "RULE-E01",
+      "priority": 11,
+      "applies_when": "材料别名",
+      "failure_modes": "词表冲突或简称不唯一",
+      "conflict_resolution": "保留原始单元格，冲突转人工，禁止默认覆盖"
+    },
+    {
+      "rule_id": "RULE-E02",
+      "priority": 12,
+      "applies_when": "物种全称",
+      "failure_modes": "词表冲突或简称不唯一",
+      "conflict_resolution": "保留原始单元格，冲突转人工，禁止默认覆盖"
+    },
+    {
+      "rule_id": "RULE-E03",
+      "priority": 13,
+      "applies_when": "钠保护",
+      "failure_modes": "词表冲突或简称不唯一",
+      "conflict_resolution": "保留原始单元格，冲突转人工，禁止默认覆盖"
+    },
+    {
+      "rule_id": "RULE-E04",
+      "priority": 14,
+      "applies_when": "连字符",
+      "failure_modes": "词表冲突或简称不唯一",
+      "conflict_resolution": "保留原始单元格，冲突转人工，禁止默认覆盖"
+    },
+    {
+      "rule_id": "RULE-E05",
+      "priority": 15,
+      "applies_when": "下标",
+      "failure_modes": "词表冲突或简称不唯一",
+      "conflict_resolution": "保留原始单元格，冲突转人工，禁止默认覆盖"
+    },
+    {
+      "rule_id": "RULE-E06",
+      "priority": 16,
+      "applies_when": "歧义物种",
+      "failure_modes": "词表冲突或简称不唯一",
+      "conflict_resolution": "保留原始单元格，冲突转人工，禁止默认覆盖"
+    },
+    {
+      "rule_id": "RULE-E07",
+      "priority": 17,
+      "applies_when": "缺实体",
+      "failure_modes": "词表冲突或简称不唯一",
+      "conflict_resolution": "保留原始单元格，冲突转人工，禁止默认覆盖"
+    },
+    {
+      "rule_id": "RULE-E08",
+      "priority": 18,
+      "applies_when": "化学标记",
+      "failure_modes": "词表冲突或简称不唯一",
+      "conflict_resolution": "保留原始单元格，冲突转人工，禁止默认覆盖"
+    },
+    {
+      "rule_id": "RULE-E09",
+      "priority": 19,
+      "applies_when": "人工词条",
+      "failure_modes": "词表冲突或简称不唯一",
+      "conflict_resolution": "保留原始单元格，冲突转人工，禁止默认覆盖"
+    },
+    {
+      "rule_id": "RULE-E10",
+      "priority": 20,
+      "applies_when": "同义冲突",
+      "failure_modes": "词表冲突或简称不唯一",
+      "conflict_resolution": "保留原始单元格，冲突转人工，禁止默认覆盖"
+    },
+    {
+      "rule_id": "RULE-V01",
+      "priority": 21,
+      "applies_when": "美式",
+      "failure_modes": "分隔符不合法或缺报",
+      "conflict_resolution": "保留原始单元格，冲突转人工，禁止默认覆盖"
+    },
+    {
+      "rule_id": "RULE-V02",
+      "priority": 22,
+      "applies_when": "欧式",
+      "failure_modes": "分隔符不合法或缺报",
+      "conflict_resolution": "保留原始单元格，冲突转人工，禁止默认覆盖"
+    },
+    {
+      "rule_id": "RULE-V03",
+      "priority": 23,
+      "applies_when": "未声明",
+      "failure_modes": "分隔符不合法或缺报",
+      "conflict_resolution": "保留原始单元格，冲突转人工，禁止默认覆盖"
+    },
+    {
+      "rule_id": "RULE-V04",
+      "priority": 24,
+      "applies_when": "歧义区域",
+      "failure_modes": "分隔符不合法或缺报",
+      "conflict_resolution": "保留原始单元格，冲突转人工，禁止默认覆盖"
+    },
+    {
+      "rule_id": "RULE-V05",
+      "priority": 25,
+      "applies_when": "缺失",
+      "failure_modes": "分隔符不合法或缺报",
+      "conflict_resolution": "保留原始单元格，冲突转人工，禁止默认覆盖"
+    },
+    {
+      "rule_id": "RULE-V06",
+      "priority": 26,
+      "applies_when": "删失",
+      "failure_modes": "分隔符不合法或缺报",
+      "conflict_resolution": "保留原始单元格，冲突转人工，禁止默认覆盖"
+    },
+    {
+      "rule_id": "RULE-V07",
+      "priority": 27,
+      "applies_when": "检出限",
+      "failure_modes": "分隔符不合法或缺报",
+      "conflict_resolution": "保留原始单元格，冲突转人工，禁止默认覆盖"
+    },
+    {
+      "rule_id": "RULE-V08",
+      "priority": 28,
+      "applies_when": "区间",
+      "failure_modes": "分隔符不合法或缺报",
+      "conflict_resolution": "保留原始单元格，冲突转人工，禁止默认覆盖"
+    },
+    {
+      "rule_id": "RULE-V09",
+      "priority": 29,
+      "applies_when": "加减误差",
+      "failure_modes": "分隔符不合法或缺报",
+      "conflict_resolution": "保留原始单元格，冲突转人工，禁止默认覆盖"
+    },
+    {
+      "rule_id": "RULE-V10",
+      "priority": 30,
+      "applies_when": "括号误差",
+      "failure_modes": "分隔符不合法或缺报",
+      "conflict_resolution": "保留原始单元格，冲突转人工，禁止默认覆盖"
+    },
+    {
+      "rule_id": "RULE-V11",
+      "priority": 31,
+      "applies_when": "单点",
+      "failure_modes": "分隔符不合法或缺报",
+      "conflict_resolution": "保留原始单元格，冲突转人工，禁止默认覆盖"
+    },
+    {
+      "rule_id": "RULE-V12",
+      "priority": 32,
+      "applies_when": "无法解析",
+      "failure_modes": "分隔符不合法或缺报",
+      "conflict_resolution": "保留原始单元格，冲突转人工，禁止默认覆盖"
+    },
+    {
+      "rule_id": "RULE-U01",
+      "priority": 33,
+      "applies_when": "同维换算",
+      "failure_modes": "单位或换算依据不足",
+      "conflict_resolution": "保留原始单元格，冲突转人工，禁止默认覆盖"
+    },
+    {
+      "rule_id": "RULE-U02",
+      "priority": 34,
+      "applies_when": "逆时间",
+      "failure_modes": "单位或换算依据不足",
+      "conflict_resolution": "保留原始单元格，冲突转人工，禁止默认覆盖"
+    },
+    {
+      "rule_id": "RULE-U03",
+      "priority": 35,
+      "applies_when": "质量浓度",
+      "failure_modes": "单位或换算依据不足",
+      "conflict_resolution": "保留原始单元格，冲突转人工，禁止默认覆盖"
+    },
+    {
+      "rule_id": "RULE-U04",
+      "priority": 36,
+      "applies_when": "摩尔浓度",
+      "failure_modes": "单位或换算依据不足",
+      "conflict_resolution": "保留原始单元格，冲突转人工，禁止默认覆盖"
+    },
+    {
+      "rule_id": "RULE-U05",
+      "priority": 37,
+      "applies_when": "负载速率",
+      "failure_modes": "单位或换算依据不足",
+      "conflict_resolution": "保留原始单元格，冲突转人工，禁止默认覆盖"
+    },
+    {
+      "rule_id": "RULE-U06",
+      "priority": 38,
+      "applies_when": "能量",
+      "failure_modes": "单位或换算依据不足",
+      "conflict_resolution": "保留原始单元格，冲突转人工，禁止默认覆盖"
+    },
+    {
+      "rule_id": "RULE-U07",
+      "priority": 39,
+      "applies_when": "比例",
+      "failure_modes": "单位或换算依据不足",
+      "conflict_resolution": "保留原始单元格，冲突转人工，禁止默认覆盖"
+    },
+    {
+      "rule_id": "RULE-U08",
+      "priority": 40,
+      "applies_when": "绝对温度",
+      "failure_modes": "单位或换算依据不足",
+      "conflict_resolution": "保留原始单元格，冲突转人工，禁止默认覆盖"
+    },
+    {
+      "rule_id": "RULE-U09",
+      "priority": 41,
+      "applies_when": "温差",
+      "failure_modes": "单位或换算依据不足",
+      "conflict_resolution": "保留原始单元格，冲突转人工，禁止默认覆盖"
+    },
+    {
+      "rule_id": "RULE-U10",
+      "priority": 42,
+      "applies_when": "未知单位",
+      "failure_modes": "单位或换算依据不足",
+      "conflict_resolution": "保留原始单元格，冲突转人工，禁止默认覆盖"
+    },
+    {
+      "rule_id": "RULE-U11",
+      "priority": 43,
+      "applies_when": "分子量阻断",
+      "failure_modes": "单位或换算依据不足",
+      "conflict_resolution": "保留原始单元格，冲突转人工，禁止默认覆盖"
+    },
+    {
+      "rule_id": "RULE-U12",
+      "priority": 44,
+      "applies_when": "跨维阻断",
+      "failure_modes": "单位或换算依据不足",
+      "conflict_resolution": "保留原始单元格，冲突转人工，禁止默认覆盖"
+    },
+    {
+      "rule_id": "RULE-U13",
+      "priority": 45,
+      "applies_when": "质量比",
+      "failure_modes": "单位或换算依据不足",
+      "conflict_resolution": "保留原始单元格，冲突转人工，禁止默认覆盖"
+    },
+    {
+      "rule_id": "RULE-U14",
+      "priority": 46,
+      "applies_when": "时间",
+      "failure_modes": "单位或换算依据不足",
+      "conflict_resolution": "保留原始单元格，冲突转人工，禁止默认覆盖"
+    },
+    {
+      "rule_id": "RULE-U15",
+      "priority": 47,
+      "applies_when": "长度",
+      "failure_modes": "单位或换算依据不足",
+      "conflict_resolution": "保留原始单元格，冲突转人工，禁止默认覆盖"
+    },
+    {
+      "rule_id": "RULE-U16",
+      "priority": 48,
+      "applies_when": "质量",
+      "failure_modes": "单位或换算依据不足",
+      "conflict_resolution": "保留原始单元格，冲突转人工，禁止默认覆盖"
+    },
+    {
+      "rule_id": "RULE-U17",
+      "priority": 49,
+      "applies_when": "无量纲",
+      "failure_modes": "单位或换算依据不足",
+      "conflict_resolution": "保留原始单元格，冲突转人工，禁止默认覆盖"
+    },
+    {
+      "rule_id": "RULE-U18",
+      "priority": 50,
+      "applies_when": "自定义",
+      "failure_modes": "单位或换算依据不足",
+      "conflict_resolution": "保留原始单元格，冲突转人工，禁止默认覆盖"
+    },
+    {
+      "rule_id": "RULE-U19",
+      "priority": 51,
+      "applies_when": "显式分子量",
+      "failure_modes": "单位或换算依据不足",
+      "conflict_resolution": "保留原始单元格，冲突转人工，禁止默认覆盖"
+    },
+    {
+      "rule_id": "RULE-U20",
+      "priority": 52,
+      "applies_when": "比例阻断",
+      "failure_modes": "单位或换算依据不足",
+      "conflict_resolution": "保留原始单元格，冲突转人工，禁止默认覆盖"
+    },
+    {
+      "rule_id": "RULE-D01",
+      "priority": 53,
+      "applies_when": "明确重复",
+      "failure_modes": "身份或实验条件不一致",
+      "conflict_resolution": "保留原始单元格，冲突转人工，禁止默认覆盖"
+    },
+    {
+      "rule_id": "RULE-D02",
+      "priority": 54,
+      "applies_when": "独立实验",
+      "failure_modes": "身份或实验条件不一致",
+      "conflict_resolution": "保留原始单元格，冲突转人工，禁止默认覆盖"
+    },
+    {
+      "rule_id": "RULE-D03",
+      "priority": 55,
+      "applies_when": "缺上下文",
+      "failure_modes": "身份或实验条件不一致",
+      "conflict_resolution": "保留原始单元格，冲突转人工，禁止默认覆盖"
+    },
+    {
+      "rule_id": "RULE-D04",
+      "priority": 56,
+      "applies_when": "重复标记",
+      "failure_modes": "身份或实验条件不一致",
+      "conflict_resolution": "保留原始单元格，冲突转人工，禁止默认覆盖"
+    },
+    {
+      "rule_id": "RULE-D05",
+      "priority": 57,
+      "applies_when": "来源隔离",
+      "failure_modes": "身份或实验条件不一致",
+      "conflict_resolution": "保留原始单元格，冲突转人工，禁止默认覆盖"
+    },
+    {
+      "rule_id": "RULE-D06",
+      "priority": 58,
+      "applies_when": "批次隔离",
+      "failure_modes": "身份或实验条件不一致",
+      "conflict_resolution": "保留原始单元格，冲突转人工，禁止默认覆盖"
+    },
+    {
+      "rule_id": "RULE-D07",
+      "priority": 59,
+      "applies_when": "数值容差",
+      "failure_modes": "身份或实验条件不一致",
+      "conflict_resolution": "保留原始单元格，冲突转人工，禁止默认覆盖"
+    },
+    {
+      "rule_id": "RULE-D08",
+      "priority": 60,
+      "applies_when": "误差一致",
+      "failure_modes": "身份或实验条件不一致",
+      "conflict_resolution": "保留原始单元格，冲突转人工，禁止默认覆盖"
+    },
+    {
+      "rule_id": "RULE-C01",
+      "priority": 61,
+      "applies_when": "相对差异",
+      "failure_modes": "证据不足或超界",
+      "conflict_resolution": "保留原始单元格，冲突转人工，禁止默认覆盖"
+    },
+    {
+      "rule_id": "RULE-C02",
+      "priority": 62,
+      "applies_when": "物理边界",
+      "failure_modes": "证据不足或超界",
+      "conflict_resolution": "保留原始单元格，冲突转人工，禁止默认覆盖"
+    },
+    {
+      "rule_id": "RULE-C03",
+      "priority": 63,
+      "applies_when": "趋势相反",
+      "failure_modes": "证据不足或超界",
+      "conflict_resolution": "保留原始单元格，冲突转人工，禁止默认覆盖"
+    },
+    {
+      "rule_id": "RULE-C04",
+      "priority": 64,
+      "applies_when": "冲突隔离",
+      "failure_modes": "证据不足或超界",
+      "conflict_resolution": "保留原始单元格，冲突转人工，禁止默认覆盖"
+    },
+    {
+      "rule_id": "RULE-C05",
+      "priority": 65,
+      "applies_when": "复核签注",
+      "failure_modes": "证据不足或超界",
+      "conflict_resolution": "保留原始单元格，冲突转人工，禁止默认覆盖"
+    },
+    {
+      "rule_id": "RULE-C06",
+      "priority": 66,
+      "applies_when": "回滚",
+      "failure_modes": "证据不足或超界",
+      "conflict_resolution": "保留原始单元格，冲突转人工，禁止默认覆盖"
+    }
+  ],
+  "canonical_field_aliases": {
+    "row_id": "record_id extraction_id id 行号",
+    "source_document_id": "doc_id document_id paper_id doi source_id 文献编号",
+    "table_id": "source_table table 表号",
+    "paragraph_id": "para_id paragraph",
+    "row_index": "source_row row_number",
+    "value": "raw_value value_raw observed_value extracted_value measurement result 数值 值",
+    "unit": "units original_unit raw_unit unit_raw 单位",
+    "material": "substance compound chemical catalyst material_name analyte 材料 物质",
+    "metric": "canonical_metric parameter indicator property endpoint quantity 指标 metric_name",
+    "sample_id": "sample 样品",
+    "species": "organism species_name",
+    "pH": "ph",
+    "time": "duration reaction_time",
+    "method_or_instrument": "method instrument",
+    "replicate_id": "replicate repeat_id",
+    "duplicate_of": "duplicate_of_row_id duplicate_of_id",
+    "number_locale": "locale",
+    "rate": "rate_k k",
+    "concentration": "conc",
+    "removal": "removal_efficiency removal_rate efficiency 去除率",
+    "temperature": "temp 温度"
+  },
+  "chemical_and_material_aliases": {
+    "rGO/TiO2": "TiO2-rGO",
+    "rGO-TiO2": "TiO2-rGO",
+    "TiO2/rGO": "TiO2-rGO",
+    "TiO2-rGO": "TiO2-rGO"
+  },
+  "species_binomial_aliases": {
+    "E. coli": "Escherichia coli"
+  },
+  "missing_sentinels": [
+    "",
+    "-",
+    "--",
+    "NA",
+    "N/A",
+    "n/a",
+    "NR",
+    "Not reported",
+    "null",
+    "None",
+    "NaN",
+    "NULL"
+  ],
+  "censored_patterns": [
+    "ND",
+    "N.D.",
+    "BLOD",
+    "<LOD",
+    "<LOQ",
+    "<",
+    ">"
+  ],
+  "number_locales": [
+    "US_dot_decimal",
+    "EU_comma_decimal"
+  ],
+  "unit_dimensions_and_conversions": {
+    "1": [
+      17,
+      "1"
+    ],
+    "h^-1": [
+      2,
+      "1/3600"
+    ],
+    "min^-1": [
+      2,
+      "1/60"
+    ],
+    "s^-1": [
+      2,
+      "1"
+    ],
+    "g/L": [
+      3,
+      "1"
+    ],
+    "mg/L": [
+      3,
+      "0.001"
+    ],
+    "ug/mL": [
+      3,
+      "0.001"
+    ],
+    "ug/L": [
+      3,
+      "1e-6"
+    ],
+    "ng/L": [
+      3,
+      "1e-9"
+    ],
+    "kg/m3": [
+      3,
+      "1"
+    ],
+    "mg/mL": [
+      3,
+      "1"
+    ],
+    "ppm": [
+      3,
+      "0.001"
+    ],
+    "mol/L": [
+      4,
+      "1"
+    ],
+    "mmol/L": [
+      4,
+      "0.001"
+    ],
+    "umol/L": [
+      4,
+      "1e-6"
+    ],
+    "mg/(g·h)": [
+      5,
+      "1"
+    ],
+    "ug/(g·min)": [
+      5,
+      "0.06"
+    ],
+    "kJ/mol": [
+      6,
+      "1000"
+    ],
+    "J/mol": [
+      6,
+      "1"
+    ],
+    "fraction": [
+      7,
+      "100"
+    ],
+    "%": [
+      7,
+      "1"
+    ],
+    "degC": [
+      8,
+      "1"
+    ],
+    "K": [
+      8,
+      "1"
+    ],
+    "mg/g": [
+      13,
+      "1"
+    ],
+    "ug/g": [
+      13,
+      "0.001"
+    ],
+    "g/kg": [
+      13,
+      "1"
+    ],
+    "h": [
+      14,
+      "3600"
+    ],
+    "min": [
+      14,
+      "60"
+    ],
+    "s": [
+      14,
+      "1"
+    ],
+    "m": [
+      15,
+      "1"
+    ],
+    "g": [
+      16,
+      "1"
+    ],
+    "pH": [
+      17,
+      "1"
+    ]
+  },
+  "physical_bounds": {
+    "removal": [
+      0,
+      100
+    ],
+    "pH": [
+      0,
+      14
+    ],
+    "concentration": [
+      0,
+      null
+    ],
+    "temperature": [
+      0,
+      null
+    ]
+  },
+  "context_dedup_keys": [
+    "pH",
+    "catalyst_loading",
+    "initial_conc",
+    "temperature",
+    "time",
+    "solvent",
+    "method_or_instrument",
+    "light_intensity",
+    "pressure",
+    "conditions"
+  ],
+  "identity_keys": [
+    "source_document_id",
+    "sample_id",
+    "replicate_id",
+    "batch_id",
+    "experiment_id",
+    "source_context",
+    "measurement_date",
+    "run_id"
+  ],
+  "claims_categories": [
+    "field_join_and_entity_std",
+    "locale_censoring_and_intervals",
+    "decimal_si_unit_conversion",
+    "context_guarded_deduplication",
+    "scientific_conflict_and_review_queue",
+    "provenance_and_row_conservation"
+  ],
+  "conflict_threshold": "0.15",
+  "duplicate_tolerance": "0.0001"
+}

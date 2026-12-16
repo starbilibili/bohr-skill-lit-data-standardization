@@ -1,0 +1,94 @@
+{
+  "clause_split_abbreviations": [
+    "cf",
+    "Fig",
+    "Figs",
+    "Eq",
+    "Eqs",
+    "Tab",
+    "No",
+    "Dr",
+    "vs",
+    "al",
+    "e.g",
+    "i.e"
+  ],
+  "cannot_yet_guards": [
+    "not",
+    "cannot",
+    "never",
+    "(?:do|does|did|is|are|was|were|have|has|had|will|would|could|should)\\s+not",
+    "[a-z]+n['’]t"
+  ],
+  "negation_and_uncertainty_cues": "\\b(?:not|no|cannot|[a-z]+n['’]t|never|neither|nor|unable|whether|potential\\w*|may|might|remains?|unclear|unverified|without|avoid|unlikely|could|insufficient|unresolved)\\b|并未|未完全|未证明|未能|尚不能|可能|仍待|而非|无法|不能|不可|禁止|并非|没有|尚未|未必|不应|未确认|待核|不代表|未解决|不宜|未将|不足以|不得|不应|尚不|未将|不足以|不等于|不意味着|不能据此|未通过|尚无证据",
+  "overclaim_patterns": [
+    "(?:换算|单位对齐|转换).{0,26}?(?:消除|解决|排除|消解|不存在|无).{0,10}?(?:冲突|矛盾)",
+    "(?:冲突|矛盾).{0,20}(?:已解决|已消除|已排除)",
+    "(?:缺失|缺值|ND\\b|BLOD).{0,18}?(?:实测|填补|补为|填为|等于|视为|记为|填成|=).{0,5}?(?:0\\b|零)",
+    "(?:不同|跨).{0,12}?(?:条件|批次|来源|实验).{0,15}?(?:合并|去重|归并)|(?:合并|归并).{0,8}不同(?:条件|实验|批次)",
+    "(?:全局|全部|所有|整个数据集).{0,10}(?:无缺失|无冲突|均完整)",
+    "(?:conversion|normalization|conversion alone).{0,35}(?:resolv\\w+|eliminat\\w+|rule[ds]? out).{0,25}conflicts?|(?:missing|ND\\b|BLOD).{0,40}(?:measured|imputed|filled|treated).{0,12}(?:zero|0\\b)|merge[d]?.{0,25}(?:different|across).{0,15}(?:experiments|conditions)|(?:different|distinct) (?:conditions|experiments).{0,30}merged|globally (?:complete|free of missing)",
+    "(?:不存在任何|全表没有|全批次没有|绝无)(?:缺失|冲突)|(?:所有|全部).{0,8}冲突.{0,6}(?:消除|消解|解决)|(?:缺失|未检出|ND\\b).{0,10}(?:补零|按零处理|即为零|视作零)|(?:实测|测得)(?:为)?\\s*0.{0,5}(?:替代|填补)(?:缺失|ND)",
+    "\\b(?:all\\s+conflicts\\s+(?:were\\s+|are\\s+)?resolved|no missing (?:values|data) (?:anywhere|in the (?:entire|whole) (?:batch|dataset))|zero[- ]imputed (?:all )?(?:ND|missing))"
+  ],
+  "citation_pattern": "https?://\\S+|10\\.\\d{4,9}/\\S+|(?:arxiv|PMID|OpenAlex)[:\\s]*[\\w./-]+",
+  "STRIP_PATTERNS": [
+    "\\d{4}[-年/]\\d{1,2}[-月/]\\d{1,2}日?|(?<!\\d)(?:19|20)\\d{2}(?!\\d)|^\\s*\\d+\\.\\s+",
+    "(?:Stage\\s+[IVX]+|(?:Figs?|Eqs?|Tab|No)\\.\\s*\\d+)(?:\\s*[-–]\\s*[IVX\\d]+)?|\\[C\\d+\\]|CO2|H2O|TiO2|Fe2\\+|Na\\+?",
+    "(?:阈值|threshold|[<>≤≥])\\s*[=:：]?\\s*[\\d.]+|[\\d.]+\\s*[%％]|\\b[A-Z]+\\d+[\\w.-]*"
+  ],
+  "LOCAL_SUBJECT_PREFIXES": [
+    "主表",
+    "副表",
+    "合并表"
+  ],
+  "faults": "\\b(?:HTTP\\s*(?:40[134]|429|5\\d\\d)|file_unreadable|corrupt\\w*|empty_table|unextractable_scan_layer|unsupported\\w*|missing_cmap|parse_failed|no_text|truncated_pdf)\\b",
+  "HEALTHY_STATES": [
+    "ok",
+    "complete",
+    "readable",
+    "not_corrupt"
+  ],
+  "PRIVATE_RAW_KEYS": [
+    "file",
+    "file_paths",
+    "path",
+    "local_path",
+    "attachment",
+    "attachments",
+    "abs_path",
+    "local_uri"
+  ],
+  "skip": [
+    "raw",
+    "raw_value",
+    "raw_records",
+    "sources",
+    "quote",
+    "evidence_quote",
+    "title",
+    "abstract",
+    "advisory_issues",
+    "human_review_items",
+    "human_review_queue",
+    "text_spec",
+    "contract_values",
+    "uncertainty",
+    "limitations",
+    "change_records",
+    "case_id",
+    "metadata",
+    "rule_id",
+    "row_id",
+    "source_document_id",
+    "original_topic",
+    "raw_data",
+    "page",
+    "coordinates",
+    "input_metadata",
+    "contract",
+    "source",
+    "raw_text",
+    "report_metadata"
+  ]
+}

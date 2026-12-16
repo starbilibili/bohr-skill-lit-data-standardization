@@ -1,0 +1,60 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "case_topic": {
+      "type": "string",
+      "minLength": 1
+    },
+    "number_locale_policy": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1
+        },
+        {
+          "type": "object"
+        }
+      ]
+    },
+    "fraction_scale": {
+      "anyOf": [
+        {"type": "boolean"},
+        {"type": "string", "minLength": 1}
+      ],
+      "description": "Explicit authorization for fraction and percent conversion, e.g. fraction_to_percent."
+    },
+    "target_units": {
+      "type": "object",
+      "additionalProperties": {"type": "string", "minLength": 1}
+    },
+    "ppm_equivalent_mg_L": {
+      "type": "boolean",
+      "default": false
+    },
+    "field_mappings": {
+      "type": "array"
+    },
+    "table_joins_and_continuations": {
+      "type": "array"
+    },
+    "entity_normalizations": {
+      "type": "array"
+    },
+    "row_provenance_locks": {
+      "type": "array"
+    },
+    "context_dedup_keys": {
+      "type": "array"
+    }
+  },
+  "required": [
+    "case_topic",
+    "number_locale_policy",
+    "field_mappings",
+    "table_joins_and_continuations",
+    "entity_normalizations",
+    "row_provenance_locks",
+    "context_dedup_keys"
+  ]
+}

@@ -1,0 +1,128 @@
+{
+  "cleaning_plan": {
+    "case_topic": "材料表征与去除率",
+    "number_locale_policy": {
+      "DOC_A": "US_dot_decimal",
+      "DOC_B": "US_dot_decimal",
+      "DOC_C": "EU_comma_decimal"
+    },
+    "field_mappings": [
+      {
+        "from": "reading",
+        "to": "value"
+      }
+    ],
+    "table_joins_and_continuations": [
+      {
+        "kind": "cross_page_table_continuation",
+        "primary_table_id": "T_MAIN_A",
+        "continuation_table_id": "T_A2"
+      },
+      {
+        "kind": "primary_supplement_join",
+        "primary_table_id": "T_MAIN_A",
+        "supplement_table_id": "T_SUP",
+        "join_keys": [
+          "source_document_id",
+          "sample_id"
+        ],
+        "join_cardinality": "many_to_one"
+      }
+    ],
+    "entity_normalizations": [],
+    "row_provenance_locks": [
+      {
+        "row_id": "A1",
+        "table_id": "T_MAIN_A",
+        "row_index": 1
+      }
+    ],
+    "context_dedup_keys": [
+      "pH",
+      "catalyst_loading",
+      "initial_conc",
+      "temperature",
+      "time",
+      "solvent",
+      "method_or_instrument",
+      "light_intensity",
+      "pressure",
+      "conditions"
+    ]
+  },
+  "review_overlay": {
+    "reviews": [
+      {
+        "row_id": "B4",
+        "reason": "unknown_unit",
+        "note": "等待仪器单位表"
+      }
+    ]
+  },
+  "cleaning_payload": {
+    "workflow_responses": [
+      "核对原始抽取表与规则清单。"
+    ],
+    "claims": [
+      {
+        "category": "field_join_and_entity_std",
+        "claim_id": "C1",
+        "row_ids": [
+          "A1"
+        ],
+        "text": "主表继承副表培养条件并统一物种双名。"
+      },
+      {
+        "category": "locale_censoring_and_intervals",
+        "claim_id": "C2",
+        "row_ids": [
+          "A3",
+          "B3"
+        ],
+        "text": "删失界限与区间端点分别保留。"
+      },
+      {
+        "category": "decimal_si_unit_conversion",
+        "claim_id": "C3",
+        "row_ids": [
+          "B1"
+        ],
+        "text": "速率按时间基准换算。"
+      },
+      {
+        "category": "context_guarded_deduplication",
+        "claim_id": "C4",
+        "row_ids": [
+          "A1",
+          "A5"
+        ],
+        "text": "续表重复抽取合并，独立实验分列。"
+      },
+      {
+        "category": "scientific_conflict_and_review_queue",
+        "claim_id": "C5",
+        "row_ids": [
+          "C2",
+          "C3"
+        ],
+        "text": "同条件差异和越界值待核。"
+      },
+      {
+        "category": "provenance_and_row_conservation",
+        "claim_id": "C6",
+        "row_ids": [
+          "A2"
+        ],
+        "text": "缺失行保留原始坐标。"
+      }
+    ],
+    "uncertainty": [
+      "检出限以下实际值未知。"
+    ],
+    "limitations": [
+      "未提供分子量，保留质量浓度原值。"
+    ],
+    "contract_values": {}
+  },
+  "draft": "主表继承副表培养条件并统一物种双名。 [C1]\n删失界限与区间端点分别保留。 [C2]\n速率按时间基准换算。 [C3]\n续表重复抽取合并，独立实验分列。 [C4]\n同条件差异和越界值待核。 [C5]\n缺失行保留原始坐标。 [C6]"
+}

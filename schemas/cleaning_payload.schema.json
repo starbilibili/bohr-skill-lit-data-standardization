@@ -1,0 +1,64 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "workflow_responses": {
+      "type": "array"
+    },
+    "claims": {
+      "type": "array",
+      "minItems": 6,
+      "items": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "category": {
+            "enum": [
+              "field_join_and_entity_std",
+              "locale_censoring_and_intervals",
+              "decimal_si_unit_conversion",
+              "context_guarded_deduplication",
+              "scientific_conflict_and_review_queue",
+              "provenance_and_row_conservation"
+            ]
+          },
+          "claim_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "row_ids": {
+            "type": "array",
+            "minItems": 1
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "category",
+          "claim_id",
+          "row_ids",
+          "text"
+        ]
+      }
+    },
+    "uncertainty": {
+      "type": "array",
+      "minItems": 1
+    },
+    "limitations": {
+      "type": "array"
+    },
+    "contract_values": {
+      "type": "object"
+    }
+  },
+  "required": [
+    "workflow_responses",
+    "claims",
+    "uncertainty",
+    "limitations",
+    "contract_values"
+  ]
+}

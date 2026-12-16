@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "case_id": {
+      "$ref": "#/$defs/id"
+    },
+    "status": {
+      "enum": [
+        "partial",
+        "complete"
+      ]
+    },
+    "summary": {
+      "type": "object"
+    },
+    "standardized_records": {
+      "type": "array"
+    },
+    "row_change_log": {
+      "type": "array"
+    },
+    "human_review_queue": {
+      "type": "array"
+    },
+    "sources": {
+      "type": "array"
+    },
+    "uncertainty": {
+      "type": "array"
+    },
+    "change_records": {
+      "$ref": "#/properties/row_change_log"
+    }
+  },
+  "required": [
+    "case_id",
+    "status",
+    "summary",
+    "standardized_records",
+    "row_change_log",
+    "human_review_queue",
+    "sources",
+    "uncertainty",
+    "change_records"
+  ],
+  "$defs": {
+    "id": {
+      "type": "string",
+      "minLength": 1
+    }
+  }
+}
