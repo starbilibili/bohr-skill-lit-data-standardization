@@ -10,10 +10,14 @@ def role(p):
         r"(?:rubric|checklist|policy|scale)", p.stem, re.I
     ):
         return "rules"
-    if p.suffix.lower() in (".json", ".yaml", ".yml", ".md", ".txt") and re.search(
-        r"(?:^|[_-])(?:rules?|manifest|constraints?|schema|unit_map|data_dictionary)(?:[_-]|$)",
-        p.stem,
-        re.I,
+    if (
+        p.suffix.lower() in (".json", ".yaml", ".yml", ".md", ".txt")
+        and not re.match(r"^(?:paper|doc|article|study)[_-]", p.stem, re.I)
+        and re.search(
+            r"(?:^|[_-])(?:rules?|manifest|locale|constraints?|schema|unit_map|data_dictionary)(?:[_-]|$)",
+            p.stem,
+            re.I,
+        )
     ):
         return "rules"
     return "material"
