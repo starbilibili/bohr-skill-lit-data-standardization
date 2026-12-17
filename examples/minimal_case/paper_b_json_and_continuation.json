@@ -1,0 +1,17 @@
+{
+  "source_document_id": "DOC_B",
+  "body": {
+    "P01": "[C13] CO2 rGO/TiO2. Rate 2.40 h^-1 at 500 mg/L. Range 12.5-18.0 mg/g and 42.0 U_CUSTOM."
+  },
+  "T_B": [
+    {"row_id": "B1", "material": "rGO/TiO2", "metric": "rate", "value": "2.40", "unit": "h^-1", "pH": "3.0", "catalyst_loading": "0.1 g/L", "species": "E. coli"},
+    {"row_id": "B2", "material": "rGO/TiO2", "metric": "concentration", "value": "500", "unit": "mg/L", "pH": "3.0", "catalyst_loading": "0.1 g/L", "species": "E. coli"},
+    {"row_id": "B3", "material": "rGO/TiO2", "metric": "capacity", "value": "12.5-18.0", "unit": "mg/g", "pH": "3.0", "catalyst_loading": "0.1 g/L", "species": "E. coli"},
+    {"row_id": "B4", "material": "rGO/TiO2", "metric": "activity", "value": "42.0", "unit": "U_CUSTOM", "pH": "3.0", "catalyst_loading": "0.1 g/L", "species": "E. coli"},
+    {"row_id": "B5", "material": "rGO/TiO2", "metric": "removal", "value": "94.2", "unit": "%", "pH": "3.0", "catalyst_loading": "0.1 g/L", "species": "E. coli"}
+  ],
+  "back": {
+    "references": ["DECOY 999"],
+    "appendix": {"title": "Appendix A:", "text": "Instrument method unspecified."}
+  }
+}
