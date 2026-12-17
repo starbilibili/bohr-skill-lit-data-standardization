@@ -11,7 +11,7 @@ def role(p):
     ):
         return "rules"
     if p.suffix.lower() in (".json", ".yaml", ".yml", ".md", ".txt") and re.search(
-        r"(?:^|[_-])(?:rules?|manifest|locale|constraints?|schema|unit_map|data_dictionary)(?:[_-]|$)",
+        r"(?:^|[_-])(?:rules?|manifest|constraints?|schema|unit_map|data_dictionary)(?:[_-]|$)",
         p.stem,
         re.I,
     ):

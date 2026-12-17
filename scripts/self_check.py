@@ -172,7 +172,7 @@ def package(root, strict=False):
         if p.is_dir():
             continue
         require(
-            p.name == "LICENSE" or p.suffix in ".json .jsonl .yaml .md .txt .csv .py".split(),
+            p.name == "LICENSE" or p.suffix in ".json .yaml .md .txt .csv .py".split(),
             "extension " + p.name,
         )
         content = p.read_bytes()
