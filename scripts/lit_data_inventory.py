@@ -23,10 +23,49 @@ def role(p):
     return "material"
 
 
+IGNORE_DIRS = {
+    ".git",
+    ".hg",
+    ".svn",
+    "__pycache__",
+    ".venv",
+    "venv",
+    "node_modules",
+    "work",
+    "output",
+    "_index",
+}
+IGNORE_FILES = {
+    ".DS_Store",
+    "gate_report.json",
+    "partial_diagnostics.json",
+    "state.json",
+    "runner_trace.json",
+    "corpus_inventory.json",
+    "raw_records_index.json",
+    "result_full.json",
+}
+
+
+def _should_ignore(rel_parts, is_file):
+    dir_parts = rel_parts[:-1] if is_file else rel_parts
+    if any(part in IGNORE_DIRS or part.startswith(("work_", "output_")) for part in dir_parts):
+        return True
+    if is_file and rel_parts:
+        name = rel_parts[-1]
+        if name in IGNORE_FILES or name.endswith(".pyc") or name.startswith("._"):
+            return True
+    return False
+
+
 def snapshot(root):
     assets = []
     for p in sorted(root.rglob("*")):
-        if p.is_dir() and not p.is_symlink():
+        is_dir = p.is_dir() and not p.is_symlink()
+        rel_parts = p.relative_to(root).parts
+        if _should_ignore(rel_parts, not is_dir):
+            continue
+        if is_dir:
             continue
         row = dict(path=p.relative_to(root).as_posix(), role=role(p))
         try:
@@ -35,6 +74,60 @@ def snapshot(root):
             row.update(status="file_unreadable", sha256=None)
         assets.append(row)
     return assets
+
+
+def _find_upward_case(root, explicit=None):
+    if explicit and Path(explicit).is_file():
+        return Path(explicit)
+    for cand in (root / "case.json", root.parent / "case.json", root.parent.parent / "case.json"):
+        if cand.is_file() and not cand.is_symlink():
+            try:
+                obj = json.loads(decode(cand.read_bytes())[0])
+                if isinstance(obj, dict) and (
+                    any(k in obj for k in ("case_id", "output_contract", "materials_dir", "corpus_dir"))
+                    or cand.parent.resolve() == root.resolve()
+                ):
+                    return cand
+            except Exception:
+                continue
+    return None
+
+
+def _find_upward_task(root, case_p=None, explicit=None):
+    if explicit and Path(explicit).is_file():
+        return Path(explicit)
+    cands = [root / "task.md"]
+    if case_p is not None:
+        cands.append(case_p.parent / "task.md")
+    cands.extend([root.parent / "task.md", root.parent.parent / "task.md"])
+    for cand in cands:
+        if cand.is_file() and not cand.is_symlink():
+            return cand
+    return None
+
+
+def _parse_task_rules(text, rules):
+    for s in re.findall(r"(?s)" + chr(96) * 3 + r"json\s*(.*?)" + chr(96) * 3, text):
+        try:
+            obj = json.loads(s)
+        except ValueError:
+            continue
+        if isinstance(obj, dict):
+            rules.update(as_dict(obj.get("rules")))
+            rules.update(
+                {
+                    k: v
+                    for k, v in obj.items()
+                    if k
+                    in (
+                        "number_locale",
+                        "number_locale_policy",
+                        "target_units",
+                        "fraction_scale",
+                        "ppm_equivalent_mg_L",
+                    )
+                }
+            )
 
 
 def matrix(rows):
@@ -217,7 +310,29 @@ def parse(p, a, stdlib=False):
     return tables, blocks
 
 
-def build(root, stdlib):
+def _collect_extra_assets(root, case_obj, case_p, assets):
+    seen = {a["path"]: root for a in assets}
+    extra_roots = []
+    for k in ("materials_dir", "corpus_dir"):
+        raw_mdir = case_obj.get(k) if isinstance(case_obj, dict) else None
+        if isinstance(raw_mdir, str) and raw_mdir.strip():
+            base_dirs = [case_p.parent, root] if case_p is not None else [root]
+            cand_dir = next((b / raw_mdir.strip() for b in base_dirs if (b / raw_mdir.strip()).is_dir()), root / raw_mdir.strip())
+            if cand_dir.is_dir() and not cand_dir.is_symlink():
+                res_dir = cand_dir.resolve()
+                if res_dir != root.resolve() and not res_dir.is_relative_to(root.resolve()):
+                    extra_roots.append(str(res_dir))
+                    for ea in snapshot(res_dir):
+                        ep = "_materials/" + ea["path"]
+                        if ep not in seen:
+                            assets.append(dict(ea, path=ep))
+                            seen[ep] = res_dir
+    return seen, extra_roots
+
+
+def build(root, stdlib, case_path=None, task_path=None):
+    case_p = _find_upward_case(root, case_path)
+    task_p = _find_upward_task(root, case_p, task_path)
     assets = snapshot(root)
     rows = []
     blocks = []
@@ -225,9 +340,25 @@ def build(root, stdlib):
     rules = {}
     case = {}
     faults = []
+
+    if case_p is not None:
+        try:
+            case = as_dict(json.loads(decode(readable(case_p).read_bytes())[0]))
+        except Exception:
+            case = {}
+    if task_p is not None and not task_p.resolve().is_relative_to(root.resolve()):
+        try:
+            _parse_task_rules(decode(readable(task_p).read_bytes())[0], rules)
+        except Exception:
+            pass
+
+    seen_assets, _ = _collect_extra_assets(root, case, case_p, assets)
+
     for a in assets:
         path = a["path"]
-        p = root / path
+        base_r = seen_assets.get(path, root)
+        rel_sub = path[len("_materials/"):] if base_r != root and path.startswith("_materials/") else path
+        p = base_r / rel_sub
         try:
             require(a["sha256"], "file_unreadable")
             if a["role"] != "material":
@@ -235,28 +366,7 @@ def build(root, stdlib):
                 if p.name == "case.json":
                     case = as_dict(json.loads(text))
                 elif p.name == "task.md":
-                    for s in re.findall(
-                        r"(?s)" + chr(96) * 3 + r"json\s*(.*?)" + chr(96) * 3, text
-                    ):
-                        try:
-                            obj = json.loads(s)
-                        except ValueError:
-                            continue
-                        if isinstance(obj, dict):
-                            rules.update(as_dict(obj.get("rules")))
-                            rules.update(
-                                {
-                                    k: v
-                                    for k, v in obj.items()
-                                    if k
-                                    in (
-                                        "number_locale",
-                                        "number_locale_policy",
-                                        "target_units",
-                                        "fraction_scale",
-                                    )
-                                }
-                            )
+                    _parse_task_rules(text, rules)
                 else:
                     try:
                         rules.update(as_dict(json.loads(text)))
@@ -344,18 +454,24 @@ def build(root, stdlib):
 
 
 def main():
-    a = parser("input", "output").parse_args()
+    a = parser("input", "output", "case", "task").parse_args()
     w = a.work
     root = a.input or Path("/input")
     out = a.output or Path("/app/output")
     separate(w, root, out)
     require(root.is_dir(), "input missing")
-    case, rules, assets, profiles, rows, blocks, faults = build(root, a.stdlib_only)
+    case_p = _find_upward_case(root, a.case)
+    task_p = _find_upward_task(root, case_p, a.task)
+    case, rules, assets, profiles, rows, blocks, faults = build(root, a.stdlib_only, case_path=case_p, task_path=task_p)
+    _, extra_roots = _collect_extra_assets(root, case, case_p, [])
     schema, notes = contract(case)
     inv = dict(
         work=str(w),
         input=str(root),
         output=str(out),
+        case_path=str(case_p.resolve()) if case_p else "",
+        task_path=str(task_p.resolve()) if task_p else "",
+        extra_asset_roots=extra_roots,
         case_id=case.get("case_id", root.name),
         case=case,
         rules=rules,
@@ -370,23 +486,27 @@ def main():
     )
     write(w / "corpus_inventory.json", inv)
     write(w / "raw_records_index.json", rows)
-    write_lines(w / "paragraph_chunks.jsonl", blocks)
-    write(
-        w / "corpus_digest.md",
-        f"# {len(rows)} rows / {len(blocks)} passages / {len(faults)} faults\n"
-        + dump(profiles)[:1300],
+    write_lines(chunks_path(w, write_mode=True), blocks)
+    table_lines = [
+        [t.get("asset", ""), t.get("table_id", ""), t.get("n", 0), t.get("kind", ""), ", ".join(t.get("columns", [])[:6])]
+        for t in profiles[:20]
+    ]
+    digest_body = (
+        f"# {len(rows)} rows / {len(blocks)} passages / {len(faults)} faults\n\n"
+        + md_table(["asset", "table_id", "rows", "kind", "columns"], table_lines)
+        + "\n"
     )
-    write(
-        out / "result.json",
-        dict(
-            case_id=inv["case_id"],
-            status="partial",
-            sources=assets,
-            summary=dict(input_rows=len(rows)),
-            uncertainty=["Cleaning pending"],
-            faults=faults,
-        ),
+    write(w / "corpus_digest.md", truncate_text_bounded(digest_body, 2800))
+    init_res = early_partial_result(
+        inv["case_id"],
+        schema,
+        sources=[a["path"] for a in assets],
+        uncertainty=["Cleaning pending"],
+        summary=dict(input_rows=len(rows)),
     )
+    if isinstance(init_res.get("summary"), dict):
+        init_res["summary"].setdefault("input_rows", len(rows))
+    write(out / "result.json", init_res)
     trace(w, "corpus_inventory", assets, inv)
     print(
         inv["case_id"][:100] if isinstance(inv["case_id"], str) else "case",

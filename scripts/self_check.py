@@ -157,9 +157,20 @@ def probes(tmp, stdlib=True):
     return len(checks)
 
 
+HARNESS_CORE_SHA256 = {
+    "__init__.py": "90ea97620f298bf416a792dee6eaeaaf919340cdd73013fc4abb905eaa049290",
+    "bootstrap_skeleton.py": "b777eaa189699fbe677c0496f7d315021f1527df064d398a6744f1993492cd9c",
+    "bounded_io.py": "7af7984494955290464b05e551c456286e09875888523e54d1285b94d19c6b52",
+    "common_schema.py": "cba8bc947aaa68f85d9338d211602df5c7a0352501376828ebbab35e52df0620",
+    "error_accumulator.py": "09f940d2bcde278ad8289bea6074b2e3be6fb4ed36355339e175dfc1a4574ba3",
+    "skill_runner.py": "ea0f8f94622b53908298d5887a247fa1d1a4cc2581146f1719b381995b98de86",
+}
+
+
 def package(root, strict=False):
     files = []
     size = 0
+    allowed_ext = {".md", ".py", ".json", ".yaml", ".yml", ".csv", ".bib", ".txt", ".tex"}
     for p in [root, *root.rglob("*")]:
         require(
             not p.is_symlink() and p.name not in (".git", ".DS_Store", "__pycache__"),
@@ -172,7 +183,7 @@ def package(root, strict=False):
         if p.is_dir():
             continue
         require(
-            p.name == "LICENSE" or p.suffix in ".json .yaml .md .txt .csv .py".split(),
+            p.name == "LICENSE" or p.suffix in allowed_ext,
             "extension " + p.name,
         )
         content = p.read_bytes()
@@ -190,7 +201,12 @@ def package(root, strict=False):
         files.append(p)
         size += len(content)
     url = root / "GITHUB_URL.txt"
-    require(size <= 2000000 and len(files) == 35 + int(url.is_file()), "package size/count")
+    expected_count = 42 + int(url.is_file())
+    require(size <= 2000000 and len(files) == expected_count and len(files) <= 50, "package size/count")
+    require((root / "scripts/skill_runner.py").is_file(), "missing skill_runner.py")
+    for name, expected_sha in HARNESS_CORE_SHA256.items():
+        hp = root / "scripts/harness_core" / name
+        require(hp.is_file() and sha(hp) == expected_sha, "harness_core sha mismatch " + name)
     if strict or url.is_file():
         require(
             url.is_file()
@@ -201,7 +217,8 @@ def package(root, strict=False):
     skill = (root / "SKILL.md").read_text()
     doc = (root / "SUBMISSION.md").read_text()
     require(
-        175 <= len(skill.splitlines()) <= 195
+        len(skill.encode("utf-8")) <= 6800
+        and len(skill.splitlines()) <= 200
         and estimate_tokens(skill) < 3000
         and skill.startswith("---\nname: lit-data-cleaning-standardization\ndescription: "),
         "SKILL budget",
@@ -220,7 +237,7 @@ def main():
         p.add_argument("--" + flag, action="store_true")
     a = p.parse_args()
     count, size = package(ROOT, a.strict_github)
-    require(count == 35 + int((ROOT / "GITHUB_URL.txt").is_file()), "file count")
+    require(count == 42 + int((ROOT / "GITHUB_URL.txt").is_file()), "file count")
     with tempfile.TemporaryDirectory() as t:
         d = Path(t).resolve()
         for f in ROOT.rglob("*.py"):
@@ -245,6 +262,7 @@ def main():
         hashes = []
         for mode in [True] if a.stdlib_only else [False, True]:
             i, w, o, r = demo(d / str(mode), mode)
+            require(not list(w.rglob("*.jsonl")) and not list(o.rglob("*.jsonl")), "runtime jsonl output")
             b = r["conservation_summary"]
             require(
                 b["dedup_merged_rows"] == 1
@@ -262,6 +280,7 @@ def main():
             )
             hashes.append(fingerprint(r))
         require(len(set(hashes)) == 1, "mode drift")
+        skill_text = (ROOT / "SKILL.md").read_text("utf-8")
         print(
             dump(
                 dict(
@@ -271,7 +290,9 @@ def main():
                     modes=len(hashes),
                     gates=8,
                     core_sha256=hashes[0],
-                    skill_tokens_est=estimate_tokens((ROOT / "SKILL.md").read_text()),
+                    skill_bytes=len(skill_text.encode("utf-8")),
+                    skill_lines=len(skill_text.splitlines()),
+                    skill_tokens_est=estimate_tokens(skill_text),
                 )
             )
         )

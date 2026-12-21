@@ -248,16 +248,85 @@ def align(rows, conf):
 # END PORTABLE
 
 
+def _validate_provenance_locks(w, plan, acc):
+    locks = as_list(plan.get("row_provenance_locks"))
+    if not locks:
+        return
+    cp = chunks_path(w, write_mode=False)
+    if not cp.is_file():
+        return
+    chunk_rows = lines(cp)
+    chunk_index = {}
+    for ch in chunk_rows:
+        for key_name in ("anchor", "evidence_anchor"):
+            k = ch.get(key_name)
+            if k:
+                chunk_index[k] = ch
+    for idx, lk in enumerate(locks):
+        if isinstance(lk, dict) and (
+            lk.get("evidence_anchor")
+            or lk.get("anchor")
+            or lk.get("anchors")
+            or lk.get("evidence_anchors")
+            or lk.get("anchor_quotes")
+            or lk.get("sources")
+        ):
+            for ce in cite_errors(lk, chunk_index):
+                acc.add("PROVENANCE_CITATION", ce, path=f"$.row_provenance_locks[{idx}]")
+
+
 def main():
     a = parser("plan").parse_args()
     w = a.work
     inv = inventory(w)
-    plan = load(a.plan or w / "cleaning_plan.json")
-    check_schema(plan, "cleaning_plan")
+    acc = ErrorAccumulator("plan")
+    plan_path = a.plan or (w / "cleaning_plan.json")
+    if not Path(plan_path).is_file():
+        acc.add(
+            "PLAN_MISSING",
+            f"Missing cleaning plan: {plan_path}",
+            path="$",
+            fix_hint="Emit skeleton and write grounded $W/cleaning_plan.json.",
+        )
+        write_json(w / "plan_errors.json", acc.to_dict())
+        raise AccumulatedValidationError(acc)
+    try:
+        plan = load(plan_path)
+    except Exception as exc:
+        acc.add("PLAN_PARSE_ERROR", str(exc)[:240], path="$", fix_hint="Fix JSON syntax in cleaning_plan.json.")
+        write_json(w / "plan_errors.json", acc.to_dict())
+        raise AccumulatedValidationError(acc)
+
+    schema = load(ROOT / "schemas/cleaning_plan.schema.json")
+    validate_against_contract(plan, schema, accumulator=acc)
+    for idx, j in enumerate(as_list(plan.get("table_joins_and_continuations"))):
+        if isinstance(j, dict) and not (j.get("supplement_table_id") or j.get("continuation_table_id")):
+            acc.add(
+                "PLAN_JOIN_SCHEMA",
+                "Join/continuation entry missing supplement_table_id or continuation_table_id",
+                path=f"$.table_joins_and_continuations[{idx}]",
+                fix_hint="Use exact keys: primary_table_id + supplement_table_id (join) or primary_table_id + continuation_table_id (continuation).",
+            )
+    _validate_provenance_locks(w, plan, acc)
+    if acc.has_errors:
+        write_json(w / "plan_errors.json", acc.to_dict())
+        raise AccumulatedValidationError(acc)
+
     rows = load(w / "raw_records_index.json")
     require(digest(rows) == inv["rows_sha256"], "row index drift")
-    conf = settings(plan, inv["rules"])
-    aligned = align(rows, conf)
+    try:
+        conf = settings(plan, inv["rules"])
+        aligned = align(rows, conf)
+    except Exception as exc:
+        acc.add(
+            "PLAN_ALIGNMENT_ERROR",
+            str(exc)[:260],
+            path="$",
+            fix_hint="Verify table_joins_and_continuations, field_mappings (omit table_id if shared with continuation tables), and integer row_index in row_provenance_locks.",
+        )
+        write_json(w / "plan_errors.json", acc.to_dict())
+        raise AccumulatedValidationError(acc)
+
     write(
         w / "cleaning_plan_lock.json",
         dict(plan=plan, settings=conf, inventory_hash=inventory_hash(inv)),

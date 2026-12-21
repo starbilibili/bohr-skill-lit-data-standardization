@@ -41,6 +41,40 @@ def now():
     return datetime.datetime.now(datetime.timezone.utc).isoformat()
 
 
+from harness_core.error_accumulator import AccumulatedValidationError, ErrorAccumulator
+from harness_core.bounded_io import (
+    BRIEF_MAX_CHARS,
+    BRIEF_MAX_TOKENS,
+    HARD_MAX_CHARS,
+    compile_final_reply_brief,
+    md_bullets,
+    md_table,
+    paginate_items,
+    read_records,
+    set_batch_roots,
+    truncate_text_bounded,
+    write_json,
+    write_json_records,
+)
+
+CLI_MAX_CHARS = 2800
+RESULT_MAX_BYTES = 72000
+
+
+def serialized_bytes(v):
+    if isinstance(v, bytes):
+        return len(v)
+    txt = v if isinstance(v, str) else (dump(v) + "\n")
+    return len(txt.encode("utf-8"))
+from harness_core import common_schema as _cs
+from harness_core.bootstrap_skeleton import (
+    bootstrap_outputs,
+    emit_skeletons,
+    has_placeholder_guard,
+    scaffold_draft,
+)
+
+
 # Each CLI process handles one batch. Keep the resolved roots for subsequent
 # reads and writes, including paths reconstructed from the inventory.
 _batch_roots = set()
@@ -96,8 +130,41 @@ def load(p):
     return json.loads(decode(readable(p).read_bytes())[0])
 
 
+def trace_path(w, write_mode=False):
+    jp = Path(w) / "tool_trace.json"
+    lp = Path(w) / "tool_trace.jsonl"
+    if write_mode or jp.is_file() or not lp.is_file():
+        return jp
+    return lp
+
+
+def chunks_path(w, write_mode=False):
+    jp = Path(w) / "paragraph_chunks.json"
+    lp = Path(w) / "paragraph_chunks.jsonl"
+    if write_mode or jp.is_file() or not lp.is_file():
+        return jp
+    return lp
+
+
 def lines(p):
-    return [json.loads(l) for l in readable(p).read_text().splitlines() if l]
+    raw = decode(readable(p).read_bytes())[0].strip()
+    if not raw:
+        return []
+    if raw[0] in "[{":
+        try:
+            obj = json.loads(raw)
+            if isinstance(obj, list):
+                return obj
+            if isinstance(obj, dict) and isinstance(obj.get("records"), list):
+                return obj["records"]
+        except ValueError:
+            pass
+    return [json.loads(l) for l in raw.splitlines() if l.strip()]
+
+
+def read_trace(w):
+    tp = trace_path(w, write_mode=False)
+    return lines(tp) if tp.is_file() else []
 
 
 def chmod(p, m):
@@ -141,7 +208,11 @@ def write(p, v):
 
 
 def write_lines(p, rows):
-    write(p, "".join(dump(x) + "\n" for x in rows))
+    data = list(rows)
+    if Path(p).suffix == ".json":
+        write(p, data)
+    else:
+        write(p, "".join(dump(x) + "\n" for x in data))
 
 
 def replay_command(w, roots=None):
@@ -189,9 +260,10 @@ def inventory_hash(inv):
 
 
 def trace(w, tool, inputs, outputs, **extra):
-    p = w / "tool_trace.jsonl"
+    rp = trace_path(w, write_mode=False)
+    wp = trace_path(w, write_mode=True)
     inv = load(w / "corpus_inventory.json")
-    history = lines(p) if p.exists() else []
+    history = lines(rp) if rp.exists() else []
     row = dict(
         tool=tool,
         sequence=len(history) + 1,
@@ -200,7 +272,7 @@ def trace(w, tool, inputs, outputs, **extra):
         replay_cmd=replay_command(w, inv),
         **extra,
     )
-    write_lines(p, history + [row])
+    write_lines(wp, history + [row])
 
 
 class BatchParser(argparse.ArgumentParser):
@@ -211,6 +283,8 @@ class BatchParser(argparse.ArgumentParser):
             path = getattr(opts, name, None)
             if path:
                 _batch_roots.add(absolute(path))
+        if _batch_roots:
+            set_batch_roots(*_batch_roots)
         # Resolve the roots together, independent of argument order. During
         # replay keep auxiliary paths intact until inventory() registers the
         # input and output roots and readable() can check every component.
@@ -989,195 +1063,64 @@ def extract_pdf(path, stdlib_only=False):
     )
 
 
-WRAPS = (
-    "schema",
-    "json_schema",
-    "output_schema",
-    "result_schema",
-    "result_json",
-    "response_schema",
-    "result_json_schema",
-)
-TYPES = {
-    "object": dict,
-    "array": list,
-    "string": str,
-    "boolean": bool,
-    "integer": int,
-    "number": (int, float),
-    "null": type(None),
-}
-KEYS = set(
-    "type properties required enum const nullable anyOf oneOf allOf items additionalProperties $schema $defs definitions $ref pattern minimum maximum minItems maxItems minLength maxLength title default description examples format".split()
-)
+WRAPS = _cs.WRAPS
+TYPES = _cs.TYPES
+KEYS = _cs.KEYS
+
+
+def _normalize_schema_types(node):
+    if isinstance(node, dict):
+        props = node.get("properties")
+        if isinstance(props, dict):
+            node = {
+                **node,
+                "properties": {
+                    k: {"type": t} if isinstance(t, str) and t in TYPES else _normalize_schema_types(t)
+                    for k, t in props.items()
+                },
+            }
+        for key in ("allOf", "anyOf", "oneOf"):
+            if isinstance(node.get(key), list):
+                node = {**node, key: [_normalize_schema_types(x) for x in node[key]]}
+        for key in ("$defs", "definitions"):
+            if isinstance(node.get(key), dict):
+                node = {**node, key: {k: _normalize_schema_types(v) for k, v in node[key].items()}}
+    return node
 
 
 def contract(case):
-    v = case.get("output_contract")
-    notes = ["text_spec: review original instructions"] if "text_spec" in as_dict(v) else []
-    for _ in range(16):
-        if isinstance(v, str):
-            try:
-                v = json.loads(v)
-            except ValueError:
-                break
-        if not isinstance(v, dict) or not v:
-            break
-        inner = None
-        for k in WRAPS:
-            x = v.get(k)
-            if isinstance(x, str) and x.lstrip().startswith("{"):
-                try:
-                    x = json.loads(x)
-                except ValueError:
-                    continue
-            if isinstance(x, dict) and (set(x) & (KEYS | set(WRAPS)) or "summary" in x):
-                inner = x.copy()
-                for key in ("$defs", "definitions"):
-                    if key in v:
-                        inner[key] = {**as_dict(v[key]), **as_dict(x.get(key))}
-                break
-        if inner is not None:
-            v = inner
-            continue
-        if set(v) == {"result_json"} and v["result_json"] == "result.json":
-            break
-        if (
-            "properties" in v
-            or "additionalProperties" in v
-            or "$ref" in v
-            or v.get("type") == "object"
-            or "anyOf" in v
-            or "allOf" in v
-            or "oneOf" in v
-        ):
-            if isinstance(v.get("properties"), dict):
-                v = {
-                    **v,
-                    "properties": {
-                        k: {"type": t} if isinstance(t, str) and t in TYPES else t
-                        for k, t in v["properties"].items()
-                    },
-                }
-            return v, notes
-        props = {k: {"type": t} for k, t in v.items() if isinstance(t, str) and t in TYPES}
-        props.update(
-            {k: t for k, t in v.items() if k not in KEYS and isinstance(t, dict) and set(t) & KEYS}
-        )
-        if props:
-            return (
-                dict(
-                    type="object",
-                    properties=props,
-                    required=as_list(v.get("required")),
-                    **{k: v[k] for k in ("$defs", "definitions", "additionalProperties") if k in v},
-                ),
-                notes,
-            )
-        break
-    if v:
-        notes.append("text_spec: review original instructions")
-    return load(ROOT / "schemas/result_fallback.schema.json"), notes
+    fallback = load(ROOT / "schemas/result_fallback.schema.json")
+    schema, notes = _cs.discover_output_contract(as_dict(case), fallback_schema=fallback)
+    return _normalize_schema_types(schema), notes
 
 
 def deref(s, root):
-    seen = set()
-    while not isinstance(s, bool) and "$ref" in s:
-        ref = s["$ref"]
-        require(ref.startswith("#/") and ref not in seen, "unsupported reference")
-        seen.add(ref)
-        item = root
-        for k in ref[2:].split("/"):
-            name = k.replace("~1", "/").replace("~0", "~")
-            item = item[int(name)] if isinstance(item, list) else item[name]
-        siblings = {k: v for k, v in s.items() if k != "$ref"}
-        if isinstance(item, bool):
-            return siblings if item and siblings else item
-        s = {**item, **siblings}
-    return s
+    return _cs.deref(s, root)
 
 
-def validate_against_contract(value, schema, notes=None, *, root=None):
-    def validate(v, s, path):
-        s = deref(s, schema if root is None else root)
-        if isinstance(s, bool):
-            return [] if s else [path + " prohibited"]
-        if notes is not None:
-            for k in sorted(set(s) - KEYS):
-                if "annotation " + k not in notes:
-                    notes.append("annotation " + k)
-        if v is None and s.get("nullable"):
-            return []
-        errors = []
-        for key in ("anyOf", "oneOf", "allOf"):
-            if key in s:
-                xs = [not validate(v, b, path) for b in s[key]]
-                if not dict(anyOf=any(xs), oneOf=sum(xs) == 1, allOf=all(xs))[key]:
-                    errors.append(path + " " + key)
-        if "enum" in s and v not in s["enum"] or "const" in s and v != s["const"]:
-            errors.append(path + " enum/const")
-        ty = s.get("type")
-        if ty and not any(
-            t in TYPES
-            and isinstance(v, TYPES[t])
-            and not (isinstance(v, bool) and t in ("number", "integer"))
-            for t in (ty if isinstance(ty, list) else [ty])
-        ):
-            return errors + [path + " type"]
-        if isinstance(v, dict):
-            props = as_dict(s.get("properties"))
-            errors.extend(
-                path + "." + k + " required" for k in as_list(s.get("required")) if k not in v
-            )
-            for k, x in v.items():
-                child = props[k] if k in props else s.get("additionalProperties", True)
-                if child is not True:
-                    errors += validate(x, child, path + "." + k)
-        elif isinstance(v, list) and "items" in s:
-            for i, x in enumerate(v):
-                errors += validate(x, s["items"], path + f"[{i}]")
-        if isinstance(v, str) and s.get("pattern") and not re.search(s["pattern"], v):
-            errors.append(path + " pattern")
-        if isinstance(v, (str, list, int, float)):
-            n = len(v) if isinstance(v, (str, list)) else v
-            low, high = (
-                ("minLength", "maxLength")
-                if isinstance(v, str)
-                else (("minItems", "maxItems") if isinstance(v, list) else ("minimum", "maximum"))
-            )
-            if (isinstance(s.get(low), (int, float)) and n < s[low]) or (
-                isinstance(s.get(high), (int, float)) and n > s[high]
-            ):
-                errors.append(path + " bounds")
-        return errors
-
-    return validate(value, schema, "$")
+def validate_against_contract(
+    value,
+    schema,
+    notes=None,
+    *,
+    root=None,
+    root_schema=None,
+    accumulator=None,
+    return_details=False,
+):
+    rs = root if root is not None else root_schema
+    return _cs.validate_against_contract(
+        value,
+        schema,
+        notes=notes,
+        root_schema=rs,
+        accumulator=accumulator,
+        return_details=return_details,
+    )
 
 
 def schema_choices(spec, root):
-    """Yield groups of simultaneous constraints at a single instance location."""
-    node = deref(spec, root)
-    if isinstance(node, bool):
-        return [[]] if node else []
-    node = as_dict(node)
-    groups = [[node]]
-    for sub in node.get("allOf", []):
-        groups = [a + b for a in groups for b in schema_choices(sub, root)]
-    for key in ("anyOf", "oneOf"):
-        if key in node:
-            groups = [a + b for a in groups for sub in node[key] for b in schema_choices(sub, root)]
-    return groups
-
-
-def property_constraints(group, name, root):
-    specs = []
-    for node in group:
-        spec = node.get("properties", {}).get(name, node.get("additionalProperties", True))
-        if spec is not True:
-            if not schema_choices(spec, root):
-                return None
-            specs.append(spec)
-    return specs
+    return _cs.schema_choices(spec, root)
 
 
 class ProhibitedSchema(ValueError):
@@ -1185,122 +1128,88 @@ class ProhibitedSchema(ValueError):
 
 
 def prune_closed(value, subschema, root_schema=None):
-    """Project a copy. A closed object restricts keys only at its own level."""
-    if root_schema is None:
-        root_schema = subschema
-    groups = schema_choices(subschema, root_schema)
+    root = subschema if root_schema is None else root_schema
+    groups = _cs.schema_choices(subschema, root)
     if not groups:
         raise ProhibitedSchema("prohibited by schema")
-    if not isinstance(value, (dict, list)):
-        return value
-
-    def child(v, specs):
-        specs = [s for s in specs if s is not None and s is not True]
-        if not specs:
-            return v
-        spec = specs[0] if len(specs) == 1 else {"allOf": specs}
-        return prune_closed(v, spec, root_schema)
-
-    def project_group(group):
-        if isinstance(value, list):
-            items = [s.get("items") for s in group]
-            return [child(x, items) for x in value]
-        result = {}
-        for key, x in value.items():
-            specs = property_constraints(group, key, root_schema)
-            if specs is not None:
-                result[key] = child(x, specs)
-        return result
-
-    def retained(x):
-        if isinstance(x, dict):
-            return len(x) + sum(map(retained, x.values()))
-        if isinstance(x, list):
-            return sum(map(retained, x))
-        return 0
-
-    if len(groups) == 1:
-        return project_group(groups[0])
-
-    # Check the whole union (including oneOf exclusivity) before preferring
-    # the projection that retains the most fields.
-    def rank(candidate):
-        errors = validate_against_contract(candidate, subschema, root=root_schema)
-        return -len(errors), retained(candidate)
-
-    candidates = []
-    for group in groups:
-        try:
-            candidates.append(project_group(group))
-        except ProhibitedSchema:
-            continue
-    if not candidates:
-        raise ProhibitedSchema("prohibited by schema")
-    return max(candidates, key=rank)
+    def _items_prohibited(grp):
+        return any(_cs.deref(s["items"], root) is False for s in grp if isinstance(s, dict) and "items" in s)
+    if isinstance(value, list) and value and len(groups) > 1:
+        valid_groups = [g for g in groups if not _items_prohibited(g)]
+        if not valid_groups:
+            raise ProhibitedSchema("prohibited by schema")
+        if len(valid_groups) < len(groups):
+            best = None
+            best_score = None
+            for g in valid_groups:
+                clean_g = [{k: v for k, v in s.items() if k not in ("anyOf", "oneOf")} for s in g]
+                cand = _cs.prune_closed(value, {"allOf": clean_g} if clean_g else True, root)
+                errs = validate_against_contract(cand, subschema, root=root)
+                score = (-len(errs), len(cand) if isinstance(cand, list) else 0)
+                if best_score is None or score > best_score:
+                    best_score = score
+                    best = cand
+            return best
+    res = _cs.prune_closed(value, subschema, root)
+    if isinstance(value, list) and value and not res:
+        if all(_items_prohibited(g) for g in groups):
+            raise ProhibitedSchema("prohibited by schema")
+    return res
 
 
 def property_specs(schema, name):
-    for group in schema_choices(schema, schema):
-        specs = property_constraints(group, name, schema)
-        if specs is not None:
-            yield {"allOf": specs} if specs else {}
+    for sp in _cs.property_specs(schema, name):
+        if _cs.schema_choices(sp, schema):
+            yield sp
+
+
+def schema_min_items(schema, name):
+    hi = 0
+    for sp in property_specs(schema, name):
+        for grp in schema_choices(sp, schema):
+            for s in grp:
+                if isinstance(s, dict) and isinstance(s.get("minItems"), int):
+                    hi = max(hi, s["minItems"])
+    return hi
 
 
 def status_of(schema, success):
-    specs = list(property_specs(schema, "status"))
-    if not specs:
-        return None
-    words = (
-        (
-            "complete",
-            "completed",
-            "ok",
-            "success",
-            "passed",
-            "succeeded",
-            "done",
-            "完成",
-            "已完成",
-        )
-        if success
-        else (
-            "partial",
-            "incomplete",
-            "partial_success",
-            "in_progress",
-            "degraded",
-            "needs_review",
-            "warning",
-            "failed",
-            "部分完成",
-            "未完成",
-        )
-    )
-    for spec in specs:
-        for group in schema_choices(spec, schema):
-            for s in group:
-                for x in [*as_list(s.get("enum")), s.get("const")]:
-                    if str(x).lower() in words and not validate_against_contract(
-                        x, spec, root=schema
-                    ):
-                        return x
-    return words[0]
+    return _cs.status_of(schema, success)
 
 
 def with_status(obj, schema, success):
-    result = dict(obj)
-    state = status_of(schema, success)
-    if state is not None:
-        result["status"] = state
-    return result
+    return _cs.with_status(obj, schema, success)
 
 
 def downgrade(obj, schema, errors):
-    result = with_status(obj, schema, False)
-    for k in ("uncertainty", "change_records"):
-        if isinstance(result.get(k), list):
-            result[k] = result[k] + ["blocking_issues " + str(e)[:250] for e in errors[:20]]
-    return prune_closed(result, schema, schema)
+    return _cs.downgrade(obj, schema, errors)
+
+
+def early_partial_result(case_id, schema, sources=None, uncertainty=None, summary=None):
+    base = dict(
+        case_id=case_id,
+        status="partial",
+        sources=list(sources or []),
+        uncertainty=list(uncertainty or ["Cleaning pending"]),
+        standardized_records=[],
+        row_change_log=[],
+        human_review_queue=[],
+        change_records=["bootstrap"],
+    )
+    specs = list(property_specs(schema, "summary"))
+    if any(
+        not validate_against_contract("Inventory complete; cleaning pending.", s, root=schema)
+        and any(
+            t.get("type") == "string" or (isinstance(t.get("type"), list) and "string" in t["type"])
+            for group in schema_choices(s, schema)
+            for t in group
+        )
+        for s in specs
+    ):
+        base["summary"] = "Inventory complete; cleaning pending."
+    else:
+        base["summary"] = summary if isinstance(summary, dict) else {}
+    return prune_closed(with_status(base, schema, False), schema, schema)
 
 
 @contextmanager
@@ -1789,6 +1698,11 @@ def negated(s):
     return re.search(TAX["negation_and_uncertainty_cues"], s, re.I)
 
 
+_PRE_NEG_RX = re.compile(
+    r"未(?!检出|知|来|定|明|决)|并未|尚未|没有|绝不|决不|切勿|严禁|禁止|不可|不应|不能|不宜|不得|无法|并非|而非|毋庸|无需|不予|不做|未做|未曾|不曾"
+)
+
+
 def overclaim_scan(value):
     return [
         m[0]
@@ -1798,6 +1712,7 @@ def overclaim_scan(value):
         for m in re.finditer(p, c, re.I)
         if not negated(c[: m.start()])
         and not negated(m[0])
+        and not _PRE_NEG_RX.search(c[max(0, m.start() - 12) : m.start()])
         and not re.search(r"未(?!检出)|不可|不应|不能|不宜|不得|无法|尚待|仍待|尚不", m[0])
     ]
 
@@ -1811,12 +1726,89 @@ def safe_boundary(root, rel):
     return p
 
 
+BRIEF = "final_reply_brief.md"
+
+
+def brief_fits(s):
+    return bool(s.strip()) and len(s) <= BRIEF_MAX_CHARS and estimate_tokens(s) <= BRIEF_MAX_TOKENS
+
+
+def sanitize_partial_text(text):
+    return re.sub(r"\bcomplete\b", "full_completion", str(text), flags=re.I)
+
+
+def cite_errors(row, index, doc=None):
+    """Verify primary and multi-source citations independently (no guilt-by-association)."""
+    if not isinstance(row, dict):
+        return ["invalid citation row"]
+    primary_a = row.get("evidence_anchor") or row.get("anchor")
+    primary_q = row.get("evidence_quote") or row.get("quote") or ""
+    aq = as_dict(row.get("anchor_quotes"))
+    extra_anchors = as_list(row.get("anchors") or row.get("evidence_anchors"))
+    sources = as_list(row.get("sources"))
+
+    checks = []
+    seen = set()
+
+    def add_pair(a, q, d=None, pid=None):
+        if a and a not in seen:
+            seen.add(a)
+            checks.append((a, q, d, pid))
+
+    for src_item in sources:
+        if isinstance(src_item, dict):
+            add_pair(
+                src_item.get("evidence_anchor") or src_item.get("anchor"),
+                src_item.get("evidence_quote") or src_item.get("quote") or primary_q,
+                src_item.get("source_document_id") or src_item.get("asset_id") or doc,
+                src_item.get("paragraph_id"),
+            )
+    if primary_a:
+        add_pair(
+            primary_a,
+            aq[primary_a] if primary_a in aq else primary_q,
+            row.get("source_document_id") or row.get("asset_id") or doc,
+            row.get("paragraph_id"),
+        )
+    for ak, qv in aq.items():
+        add_pair(ak, qv, doc, None)
+    for ak in extra_anchors:
+        if isinstance(ak, str):
+            add_pair(ak, aq.get(ak, primary_q), doc, None)
+
+    if not checks:
+        return [f"unverified quote {primary_a}"]
+
+    errs = []
+    for anchor, quote, exp_doc, exp_pid in checks:
+        r = index.get(anchor)
+        if not r and isinstance(anchor, str):
+            if not anchor.startswith("[") and f"[{anchor}]" in index:
+                r = index[f"[{anchor}]"]
+            elif anchor.startswith("[") and anchor.endswith("]") and anchor[1:-1] in index:
+                r = index[anchor[1:-1]]
+        if not r or r.get("in_references"):
+            errs.append(f"invalid source or reference: {anchor}")
+            continue
+        r_doc = r.get("source_document_id") if r.get("source_document_id") is not None else r.get("asset_id")
+        if exp_doc is not None and r_doc != exp_doc:
+            errs.append(f"document mismatch {anchor}")
+            continue
+        if exp_pid is not None and r.get("paragraph_id") is not None and r.get("paragraph_id") != exp_pid:
+            errs.append(f"paragraph mismatch {anchor}")
+            continue
+        if not (isinstance(quote, str) and quote.strip() and quote_in_text(quote, r.get("text", ""))):
+            errs.append(f"quote mismatch {anchor}")
+    return errs
+
+
 def inventory(w):
     inv = load(w / "corpus_inventory.json")
     require(Path(inv["work"]) == w, "work mismatch")
     roots = [absolute(inv[k]) for k in ("input", "work", "output")]
     separate(*roots)
     _batch_roots.update(roots)
+    set_batch_roots(*_batch_roots)
     return inv
 
 
@@ -1828,6 +1820,29 @@ def check_schema(v, name):
 def run(main):
     try:
         main()
+    except AccumulatedValidationError as ave:
+        msg = "; ".join(ave.accumulator.blocking_issues(limit=5))[:360]
+        print(ave.accumulator.to_bounded_text(HARD_MAX_CHARS), file=sys.stderr)
+        if "--work" in sys.argv:
+            try:
+                w = absolute(sys.argv[sys.argv.index("--work") + 1])
+                inv = inventory(w)
+                p = Path(inv["output"]) / "result.json"
+                candidate = load(p)
+                write(p, downgrade(candidate, inv["schema"], ave.accumulator.blocking_issues(limit=20)))
+                write(
+                    w / "gate_report.json",
+                    dict(
+                        status="partial",
+                        audit_passed=False,
+                        stage=Path(sys.argv[0]).stem,
+                        blocking_issues=ave.accumulator.blocking_issues(limit=20),
+                        error_details=ave.accumulator.to_dict().get("errors", []),
+                    ),
+                )
+            except Exception:
+                pass
+        sys.exit(2)
     except Exception as e:
         msg = str(e)[:360]
         print("BLOCKED", msg, file=sys.stderr)
@@ -1840,7 +1855,7 @@ def run(main):
                 write(p, downgrade(candidate, inv["schema"], [msg]))
                 write(
                     w / "gate_report.json",
-                    dict(status="partial", stage=Path(sys.argv[0]).stem, blocking_issues=[msg]),
+                    dict(status="partial", audit_passed=False, stage=Path(sys.argv[0]).stem, blocking_issues=[msg]),
                 )
             except Exception:
                 pass
